@@ -85,6 +85,12 @@ Preferences → Privacy) and check **Disable Sentry session replay**.
 The toggle is self-writeable: users can manage it without administrator
 help.
 
+What leaves the server per user: events carry the numeric user id plus the
+app categories of the user's groups (e.g. `Sales,Accounting`) as the
+`odoo.category` tag, cut to Sentry's 200-character tag limit. No group
+names, email or display name are sent; replay masking covers all text,
+inputs and media by default.
+
 ## 4. Backend errors and OWL component context
 
 In the backend (`/odoo/*`) Odoo's error service already catches every

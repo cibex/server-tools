@@ -45,6 +45,21 @@ class TestBundleName(HttpCase):
 
 
 @tagged("post_install", "-at_install")
+class TestPublicDsn(HttpCase):
+    def test_public_dsn_untouched(self):
+        self.assertEqual(
+            _public_dsn("https://key@o1.ingest.sentry.io/42"),
+            "https://key@o1.ingest.sentry.io/42",
+        )
+
+    def test_secret_stripped(self):
+        self.assertEqual(
+            _public_dsn("https://key:secret@sentry.example.com:9000/42"),
+            "https://key@sentry.example.com:9000/42",
+        )
+
+
+@tagged("post_install", "-at_install")
 class TestReadSentrySection(HttpCase):
     def test_returns_empty_when_no_config_path(self):
         with patch("odoo.addons.sentry_client.controllers.main.odoo_config") as cfg:
@@ -219,16 +234,6 @@ class TestConfigEndpoint(HttpCase):
         ):
             payload = self._get_config()
         self.assertEqual(payload["dsn"], "https://key@example.com/2")
-
-    def test_public_dsn(self):
-        self.assertEqual(
-            _public_dsn("https://key@o1.ingest.sentry.io/42"),
-            "https://key@o1.ingest.sentry.io/42",
-        )
-        self.assertEqual(
-            _public_dsn("https://key:secret@sentry.example.com:9000/42"),
-            "https://key@sentry.example.com:9000/42",
-        )
 
     def test_bundle_url_defaults_to_vendored_path(self):
         self._set("sentry_client.enabled", "True")

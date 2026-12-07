@@ -124,10 +124,6 @@ class ResConfigSettings(models.TransientModel):
         help="Fraction of requests to record performance traces for. "
         "0.0 = none, 1.0 = all. Recommended in production: 0.05 or below.",
     )
-    sentry_client_tier1_warning = fields.Char(
-        compute="_compute_sentry_client_tier1_warning"
-    )
-
     # Tier 2 — session replay
     sentry_client_tier2_replay_enabled = fields.Boolean(
         string="Enable session replay (Tier 2)",
@@ -147,10 +143,6 @@ class ResConfigSettings(models.TransientModel):
         help="Fraction of sessions that hit an error to record. 1.0 means "
         "every errored session is captured for replay.",
     )
-    sentry_client_tier2_warning = fields.Char(
-        compute="_compute_sentry_client_tier2_warning"
-    )
-
     # Tier 3 — niche extras
     sentry_client_tier3_feedback_enabled = fields.Boolean(
         string="Enable user feedback widget",
@@ -176,49 +168,3 @@ class ResConfigSettings(models.TransientModel):
         string="Capture console logs",
         config_parameter="sentry_client.tier3_logs_enabled",
     )
-    sentry_client_tier3_profiling_warning = fields.Char(
-        compute="_compute_sentry_client_tier3_profiling_warning"
-    )
-
-    @api.depends("sentry_client_tier1_tracing_enabled")
-    def _compute_sentry_client_tier1_warning(self):
-        for rec in self:
-            if rec.sentry_client_tier1_tracing_enabled:
-                rec.sentry_client_tier1_warning = self.env._(
-                    "Adds roughly 5–10%% per-request overhead at sample rate 1.0 "
-                    "and instruments every fetch/XHR. Recommended in production: "
-                    "0.05 or below. In development, 1.0 is fine."
-                )
-            else:
-                rec.sentry_client_tier1_warning = False
-
-    @api.depends("sentry_client_tier2_replay_enabled")
-    def _compute_sentry_client_tier2_warning(self):
-        for rec in self:
-            if rec.sentry_client_tier2_replay_enabled:
-                rec.sentry_client_tier2_warning = self.env._(
-                    "Adds ~100KB to every page and records DOM mutations + console "
-                    "+ network activity. Keep Healthy-session sample at 0.0 and "
-                    "On-error sample at 1.0 so recording only kicks in for sessions "
-                    "that already broke."
-                )
-            else:
-                rec.sentry_client_tier2_warning = False
-
-    @api.depends(
-        "sentry_client_tier1_tracing_enabled",
-        "sentry_client_tier3_profiling_enabled",
-    )
-    def _compute_sentry_client_tier3_profiling_warning(self):
-        for rec in self:
-            if (
-                rec.sentry_client_tier3_profiling_enabled
-                and not rec.sentry_client_tier1_tracing_enabled
-            ):
-                rec.sentry_client_tier3_profiling_warning = self.env._(
-                    "Browser CPU profiling is enabled but Tier 1 tracing is OFF. "
-                    "Profiles only attach to traced transactions — with tracing off, "
-                    "no profiles will be collected. Enable Tier 1 to use profiling."
-                )
-            else:
-                rec.sentry_client_tier3_profiling_warning = False
